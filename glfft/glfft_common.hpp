@@ -24,6 +24,7 @@
 #include "glfft_interface.hpp"
 #include <functional>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
