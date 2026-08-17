@@ -3,14 +3,18 @@ project(
   'glava',
   ['c', 'cpp'],
   version: '1.6.3',
-  default_options:['buildtype=release', 'strip=true', 'optimization=2','cpp_std=c++11'])
+  # gnu_symbol_visibility, used below, requires 0.48.0.
+  meson_version: '>=0.48.0',
+  default_options:['buildtype=release', 'strip=true', 'optimization=2',
+                   'c_std=gnu11', 'cpp_std=c++11'])
 
 cc = meson.get_compiler('c')
 
 # Prefer a git description for the reported version, but never require one:
-# release tarballs have no .git, and a shallow or tag-less clone cannot be
-# described. Fall back to the version declared above.
-git_describe = run_command('git', 'describe', '--tags', '--always', check: false)
+# release tarballs have no .git, a shallow or tag-less clone cannot be
+# described, and git may not be installed at all. Fall back to the version
+# declared above.
+git_prog = find_program('git', required: false)
 
 if get_option('glad')
   if get_option('buildtype').startswith('debug')
@@ -41,8 +45,11 @@ endif
 
 shader_dir = get_option('shader_install_dir')
 glava_version = meson.project_version()
-if git_describe.returncode() == 0 and git_describe.stdout().strip() != ''
-  glava_version = git_describe.stdout().strip()
+if git_prog.found()
+  git_describe = run_command(git_prog, 'describe', '--tags', '--always', check: false)
+  if git_describe.returncode() == 0 and git_describe.stdout().strip() != ''
+    glava_version = git_describe.stdout().strip()
+  endif
 endif
 
 if host_machine.system() == 'linux' or host_machine.system() == 'bsd'
@@ -81,12 +88,19 @@ add_project_arguments(
   '-DGLAVA_RESOURCE_PATH="' + resource_dir + '/resources"',
   language: ['cpp', 'c'])
 
+# GLFFT is vendored for the unfinished 2.0 renderer rework and is not used yet:
+# nothing in glava/ includes it, libglava does not link it, and the resulting
+# archive contains no referenced symbols. Keep it building on demand
+# (`ninja libglfft.a`) but not by default -- compiling it cost every user three
+# C++ translation units and, because it is the only C++ in the tree, it was
+# the source of nearly every "GLava does not compile" report upstream.
 glfft = static_library(
   'glfft',
   sources: run_command('find', 'glfft', '-type', 'f', '-name', '*.cpp', '-print', check: true)
            .stdout().strip().split('\n'),
   dependencies: [ cc.find_library('dl', required: false) ],
-  gnu_symbol_visibility: 'hidden')  
+  build_by_default: false,
+  gnu_symbol_visibility: 'hidden')
 
 libglava = shared_library(
   'glava',
