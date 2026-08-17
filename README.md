@@ -24,27 +24,34 @@ Note that versions since `2.0` use Meson for the build system, although the `Mak
 - Linux or BSD
 - libBlocksRuntime if compiling with Clang
 
-**Configuration tool requirements:**
-
-- Lua (5.3 by default, change with `-Dlua_version=...`), and the following lua libraries:
-  - Lua GObject Introspection (LGI)
-  - LuaFilesystem (LFS)
-- GTK+ 3
-
 **Additional compile time requirements:**
 
 - Meson
-- OBS (disable with `-Dobs=false`)
+- pkg-config
 
-**Optional requirements:**
+**Optional components**, all disabled by default:
 
-- GLFW 3.1+ (optional, enable with `-Dglfw=true`)
+- OBS Studio development files, for the OBS plugin (enable with `-Dobs=true`)
+- For the `glava-config` tool (enable with `-Dconfig-tool=true`):
+  - Lua (5.3 by default, change with `-Dlua_version=...`), and the following lua libraries:
+    - Lua GObject Introspection (LGI)
+    - LuaFilesystem (LFS)
+  - GTK+ 3
+- GLFW 3.1+, for the legacy GLFW backend (enable with `-Dglfw=true`)
 
-**Ubuntu/Debian users:** the following command ensures you have all the needed packages and headers to compile GLava with the default feature set:
+**Ubuntu/Debian users:** the following command installs everything needed to compile GLava with the default feature set:
 ```bash
-sudo apt-get install libgl1-mesa-dev libpulse0 libpulse-dev libxext6 libxext-dev libxrender-dev libxcomposite-dev liblua5.3-dev liblua5.3-0 lua-lgi lua-filesystem libobs0 libobs-dev meson build-essential gcc 
+sudo apt-get install libgl1-mesa-dev libpulse0 libpulse-dev libxext6 libxext-dev libxrender-dev libxcomposite-dev meson pkg-config build-essential gcc
 ```
 Don't forget to run `sudo ldconfig` after installing.
+
+To build the optional components, add their development packages as well:
+```bash
+# OBS plugin (-Dobs=true)
+sudo apt-get install libobs0 libobs-dev
+# glava-config tool (-Dconfig-tool=true)
+sudo apt-get install liblua5.3-dev liblua5.3-0 lua-lgi lua-filesystem
+```
 
 ## Installation
 Some distributions have a package for `glava`. If your distribution is not listed please use the compilation instructions above.
