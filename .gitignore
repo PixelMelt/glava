@@ -1,1 +1,5 @@
 build/
+# Written into the source root by the compatibility Makefile on every run
+build_state
+# Created by the -Dstandalone=true glava-config target
+glava-env/
