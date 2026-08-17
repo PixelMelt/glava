@@ -30,7 +30,6 @@ extern "C" {
     #include <stdarg.h>
     #include <stdlib.h>
     #include <string.h>
-    #include <error.h>
     #include <cstdio>
     #include <cerrno>
 }

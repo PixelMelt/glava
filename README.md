@@ -19,7 +19,7 @@ Note that versions since `2.0` use Meson for the build system, although the `Mak
 
 **Requirements:**
 
-- X11 (Xext, Xcomposite, & Xrender)
+- X11 (Xext & Xrender)
 - PulseAudio
 - Linux or BSD
 - libBlocksRuntime if compiling with Clang
@@ -41,7 +41,7 @@ Note that versions since `2.0` use Meson for the build system, although the `Mak
 
 **Ubuntu/Debian users:** the following command installs everything needed to compile GLava with the default feature set:
 ```bash
-sudo apt-get install libgl1-mesa-dev libpulse0 libpulse-dev libxext6 libxext-dev libxrender-dev libxcomposite-dev meson pkg-config build-essential gcc
+sudo apt-get install libgl1-mesa-dev libpulse0 libpulse-dev libxext6 libxext-dev libxrender-dev meson pkg-config build-essential gcc
 ```
 Don't forget to run `sudo ldconfig` after installing.
 
@@ -113,7 +113,7 @@ Note the `22050` sample rate -- this is the reccommended setting for GLava. Rest
 
 ## Using GLava with OBS
 
-GLava installs a plugin for rendering directly to an OBS scene, if support was enabled at compile-time. This is enabled by default in Meson, but it is overridden to disabled in the `Makefile` for build compatibility.
+GLava installs a plugin for rendering directly to an OBS scene, if support was enabled at compile-time. This is disabled by default; build with `-Dobs=true` to enable it.
 
 To use the plugin, simply select `GLava Direct Source` from the source list in OBS and position the output accordingly. You can provide options to GLava in the source properties.
 

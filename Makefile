@@ -29,7 +29,7 @@ endif
 # Store relevant variables that may change depending on the environment or user input
 STATE = $(BUILD),$(INSTALL),$(PYTHON),$(CC),$(CFLAGS),$(DESTDIR)
 # Only update the file if the contents changed, `make` just looks at the timestamp
-$(shell if [[ ! -e build_state ]]; then touch build_state; fi)
+$(shell if [ ! -e build_state ]; then touch build_state; fi)
 $(shell if [ '$(STATE)' != "`cat build_state`" ]; then echo '$(STATE)' > build_state; fi)
 
 all: ninja
