@@ -21,6 +21,8 @@
 #include "glfft_validate.hpp"
 #endif
 #include <cstdarg>
+#include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <vector>
 
