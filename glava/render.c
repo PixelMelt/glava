@@ -325,8 +325,18 @@ static GLuint shaderload(const char*             rpath,
     int written = snprintf(buf, blen, header_fmt, (int) shader_version,
                            (double) gl->smooth_factor, gl->stdin_type != STDIN_TYPE_NONE,
                            bind_types[gl->stdin_type].n, bind_header, efmt_header);
+    /* Both headers exist only to be interpolated above, and nothing frees them
+       later, so release them here rather than on each of this function's exits. */
+    free(bind_header);
+    free(efmt_header);
     if (written < 0) {
         fprintf(stderr, "snprintf() encoding error while prepending header to shader '%s'\n", path);
+        free(buf);
+        if (!raw) {
+            munmap((void*) map, st.st_size);
+            ext_free(&ext);
+            close(fd);
+        }
         return 0;
     }
     memcpy(buf + written, ext.processed, ext.p_len);
@@ -406,13 +416,20 @@ static GLuint shaderload(const char*             rpath,
             
         free_ebuf:
             free(ebuf);
-            return 0;
+            goto fail;
         } else {
             fprintf(stderr, "Shader compilation failed for '%s', but no info was available\n", path);
-            return 0;
+            goto fail;
         }
+    fail:
+        if (!raw) {
+            ext_free(&ext);
+            close(fd);
+        }
+        free(buf);
+        return 0;
     }
-    
+
     if (!raw) ext_free(&ext);
     free(buf);
     close(fd);
