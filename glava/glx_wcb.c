@@ -405,6 +405,13 @@ static void* create_and_bind(const char* name, const char* class,
         GLX_GREEN_SIZE,    8,
         GLX_BLUE_SIZE,     8,
         GLX_ALPHA_SIZE,    8,
+        /* GLava draws flat 2D geometry and never enables GL_MULTISAMPLE, depth
+           testing or stencilling, so ask for none of their storage. These are
+           minimums, not maximums, hence the explicit selection below. */
+        GLX_SAMPLE_BUFFERS, 0,
+        GLX_SAMPLES,        0,
+        GLX_DEPTH_SIZE,     0,
+        GLX_STENCIL_SIZE,   0,
         None
     };
     
@@ -436,10 +443,16 @@ static void* create_and_bind(const char* name, const char* class,
             
             if (!fmt || (transparent ? fmt->direct.alphaMask == 0 : fmt->direct.alphaMask != 0))
                 continue;
-            
-            if (best < 0 || (samp_buf && samples > samp)) {
+
+            /* Prefer the least multisampled config. glXChooseFBConfig sorts by
+               and treats GLX_SAMPLES as a minimum, so a plain request still
+               returns multisampled configs, and picking the largest used to
+               hand the X server a 16x multisampled fullscreen drawable whose
+               extra samples are never resolved -- over 2 GiB of driver-side
+               storage at 3840x2160, for antialiasing that is never enabled. */
+            if (best < 0 || (samp_buf ? samples : 0) < samp) {
                 best = t;
-                samp = samples;
+                samp = samp_buf ? samples : 0;
             }
             XFree(xvi);
         }
