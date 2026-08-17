@@ -6,10 +6,10 @@ option('standalone', type: 'boolean', value: false,
        description: 'Configure build to run without installation')
 option('glad', type: 'boolean', value: false,
        description: 'Download and build GLAD headers (non-reproducable)')
-option('obs', type: 'boolean', value: true,
-       description: 'Enable OBS Studio plugin support')
+option('obs', type: 'boolean', value: false,
+       description: 'Build the OBS Studio plugin (requires libobs development files)')
 option('config-tool', type: 'boolean', value: false,
-       description: 'Skip building GLava GTK+ configuration tool')
+       description: 'Build the GLava GTK+ configuration tool (requires Lua)')
 option('shader_install_dir', type: 'string', value: '/etc/xdg',
        description: 'GLSL config/module system install directory')
 option('lua_install_dir', type: 'string', value: '/usr/share',
