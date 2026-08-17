@@ -735,4 +735,18 @@ void ext_free(struct glsl_ext* ext) {
     for (t = 0; t < ext->destruct_sz; ++t)
         free(ext->destruct[t]);
     free(ext->destruct);
+    /* Clear every owned member. Callers legitimately reuse a `struct glsl_ext`
+       for more than one ext_process/ext_free cycle, reassigning only `source`
+       and `source_len` in between, so leaving these dangling makes the next
+       cycle operate on freed memory: ext_process treats a non-NULL ss_lookup
+       as a caller-supplied table, keeps the stale pointer and marks it
+       unowned. */
+    ext->processed   = NULL;
+    ext->p_len       = 0;
+    ext->ss_lookup   = NULL;
+    ext->ss_len      = NULL;
+    ext->ss_len_s    = 0;
+    ext->ss_own      = false;
+    ext->destruct    = NULL;
+    ext->destruct_sz = 0;
 }
