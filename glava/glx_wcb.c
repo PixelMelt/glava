@@ -151,6 +151,8 @@ typedef XID GLXPbuffer;
 
 typedef GLXContext (*glXCreateContextAttribsARBProc)(Display*, GLXFBConfig, GLXContext, Bool, const int*);
 typedef void       (*glXSwapIntervalEXTProc)        (Display*, GLXDrawable, int);
+typedef int        (*glXSwapIntervalMESAProc)       (unsigned int);
+typedef int        (*glXSwapIntervalSGIProc)        (int);
 
 GLXFBConfig*    (*glXChooseFBConfig)       (Display* dpy, int screen, const int* attribList, int* nitems);
 XVisualInfo*    (*glXGetVisualFromFBConfig)(Display* dpy, GLXFBConfig config);
@@ -501,11 +503,17 @@ static void* create_and_bind(const char* name, const char* class,
     apply_clickthrough(w);
     
     glXCreateContextAttribsARBProc glXCreateContextAttribsARB = NULL;
-    glXSwapIntervalEXTProc glXSwapIntervalEXT = NULL;
+    glXSwapIntervalEXTProc  glXSwapIntervalEXT  = NULL;
+    glXSwapIntervalMESAProc glXSwapIntervalMESA = NULL;
+    glXSwapIntervalSGIProc  glXSwapIntervalSGI  = NULL;
     glXCreateContextAttribsARB = (glXCreateContextAttribsARBProc)
         glXGetProcAddressARB((const GLubyte*) "glXCreateContextAttribsARB");
     glXSwapIntervalEXT = (glXSwapIntervalEXTProc)
         glXGetProcAddressARB((const GLubyte*) "glXSwapIntervalEXT");
+    glXSwapIntervalMESA = (glXSwapIntervalMESAProc)
+        glXGetProcAddressARB((const GLubyte*) "glXSwapIntervalMESA");
+    glXSwapIntervalSGI = (glXSwapIntervalSGIProc)
+        glXGetProcAddressARB((const GLubyte*) "glXSwapIntervalSGI");
     
     if (!glXCreateContextAttribsARB) {
         fprintf(stderr, "glXGetProcAddressARB(\"glXCreateContextAttribsARB\"): failed\n");
@@ -534,7 +542,24 @@ static void* create_and_bind(const char* name, const char* class,
     
     GLXDrawable drawable = glXGetCurrentDrawable();
     
-    if (glXSwapIntervalEXT) glXSwapIntervalEXT(display, drawable, swap);
+    /* Apply the swap interval through whichever extension the driver exposes.
+       Only glXSwapIntervalEXT was consulted previously, so on a driver without
+       it `setswap` was silently discarded. That matters more than it looks:
+       the shipped rc.glsl pairs `setswap 1` with `setframerate 0`, so vsync is
+       the only thing throttling the render loop. Losing it means rendering as
+       fast as the GPU allows, which is the usual cause of "GLava pins my GPU"
+       reports. Warn rather than fail quietly if nothing is available. */
+    if (glXSwapIntervalEXT)
+        glXSwapIntervalEXT(display, drawable, swap);
+    else if (glXSwapIntervalMESA)
+        glXSwapIntervalMESA((unsigned int) swap);
+    else if (glXSwapIntervalSGI && swap > 0)
+        glXSwapIntervalSGI(swap);
+    else if (swap > 0)
+        fprintf(stderr, "warning: no GLX swap interval extension is available; "
+                "`setswap %d` has been ignored. If `setframerate` is 0 (the "
+                "default), GLava will render unthrottled -- set an explicit "
+                "frame rate in your configuration.\n", swap);
 
     if (!transparent)
         XSelectInput(display, DefaultRootWindow(display), PropertyChangeMask);
