@@ -2,16 +2,21 @@
 project(
   'glava',
   ['c', 'cpp'],
-  version: run_command('git', 'describe', '--tags').stdout().strip(),
+  version: '1.6.3',
   default_options:['buildtype=release', 'strip=true', 'optimization=2','cpp_std=c++11'])
 
 cc = meson.get_compiler('c')
 
+# Prefer a git description for the reported version, but never require one:
+# release tarballs have no .git, and a shallow or tag-less clone cannot be
+# described. Fall back to the version declared above.
+git_describe = run_command('git', 'describe', '--tags', '--always', check: false)
+
 if get_option('glad')
   if get_option('buildtype').startswith('debug')
-	run_command('./glad_generate.sh', 'c-debug')
+	run_command('./glad_generate.sh', 'c-debug', check: true)
   else
-    run_command('./glad_generate.sh')
+    run_command('./glad_generate.sh', check: true)
   endif
 endif
 
@@ -21,12 +26,12 @@ endif
 
 glava_dependencies = [
   dependency('threads'),
-  cc.find_library('libpulse'),
-  cc.find_library('libpulse-simple'),
+  dependency('libpulse'),
+  dependency('libpulse-simple'),
   cc.find_library('dl', required: false),
   cc.find_library('m', required: false),
-  cc.find_library('X11'),
-  cc.find_library('Xext')
+  dependency('x11'),
+  dependency('xext')
 ]
 
 if cc.get_id() == 'clang'
@@ -36,8 +41,8 @@ endif
 
 shader_dir = get_option('shader_install_dir')
 glava_version = meson.project_version()
-if glava_version == ''
-  glava_version = 'unknown'
+if git_describe.returncode() == 0 and git_describe.stdout().strip() != ''
+  glava_version = git_describe.stdout().strip()
 endif
 
 if host_machine.system() == 'linux' or host_machine.system() == 'bsd'
@@ -58,7 +63,7 @@ endif
 
 if get_option('glx')
   add_project_arguments('-DGLAVA_GLX', language: ['cpp', 'c'])
-  glava_dependencies += cc.find_library('Xrender')
+  glava_dependencies += dependency('xrender')
 endif
 
 if get_option('standalone')
@@ -78,14 +83,14 @@ add_project_arguments(
 
 glfft = static_library(
   'glfft',
-  sources: run_command('find', 'glfft', '-type', 'f', '-name', '*.cpp', '-print')
+  sources: run_command('find', 'glfft', '-type', 'f', '-name', '*.cpp', '-print', check: true)
            .stdout().strip().split('\n'),
   dependencies: [ cc.find_library('dl', required: false) ],
   gnu_symbol_visibility: 'hidden')  
 
 libglava = shared_library(
   'glava',
-  sources: run_command('find', 'glava', '-type', 'f', '-name', '*.c', '-print')
+  sources: run_command('find', 'glava', '-type', 'f', '-name', '*.c', '-print', check: true)
            .stdout().strip().split('\n'),
   dependencies: glava_dependencies,
   install:      true)
@@ -108,11 +113,12 @@ if get_option('config-tool')
   luac_output_ext = 'lua'
   
   glava_config_lua_sources = run_command(
-    'find', 'glava-config', '-type', 'f', '-name', '*.' + luac_input_ext, '-print'
+    'find', 'glava-config', '-type', 'f', '-name', '*.' + luac_input_ext, '-print',
+    check: true
   ).stdout().strip().split('\n')
   glava_config_lua_targets = []
   foreach s: run_command(
-    'basename', '-s.' + luac_input_ext, glava_config_lua_sources
+    'basename', '-s.' + luac_input_ext, glava_config_lua_sources, check: true
   ).stdout().strip().split('\n')
     glava_config_lua_targets += s + '.' + luac_output_ext
   endforeach
@@ -158,7 +164,7 @@ if get_option('config-tool')
     sources: 'glava-config/entry.c',
     c_args:  '-I/usr/include/' + lua_inc,
     dependencies: [
-	  cc.find_library('X11'),
+      dependency('x11'),
       cc.find_library(lua_impl + lua_ver)
     ])
   
@@ -189,8 +195,8 @@ if get_option('obs')
     link_with:   libglava,
     dependencies: [
       dependency('threads'),
-      dependency('GL'),
-      cc.find_library('X11'),
+      dependency('gl'),
+      dependency('x11'),
       dependency('libobs'),
       cc.find_library('dl', required: false)
     ],
