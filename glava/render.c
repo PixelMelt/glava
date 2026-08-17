@@ -167,6 +167,8 @@ struct gl_data {
     struct gl_sfbo* stages;
     struct overlay_data overlay;
     GLuint audio_tex_r, audio_tex_l, bg_tex, sm_prog, av_prog, gr_prog, p_prog;
+    /* width audio_tex_{l,r} storage was last defined with; see update_1d_tex */
+    size_t audio_tex_w[2];
     size_t stages_sz, bufscale, avg_frames;
     void* w;
     struct gl_wcb* wcb;
@@ -535,9 +537,16 @@ static GLuint create_1d_tex() {
     return tex;
 }
 
-static void update_1d_tex(GLuint tex, size_t w, float* data) {
+/* Upload audio samples into a 1D texture. `alloc_w` records the width the
+   texture's storage was last defined with, so the steady state becomes a
+   contents update rather than a reallocation: glTexImage1D redefines the whole
+   texture object, and this runs once per rendered frame per channel. */
+static void update_1d_tex(GLuint tex, size_t* alloc_w, size_t w, float* data) {
     glBindTexture(GL_TEXTURE_1D, tex);
-    glTexImage1D(GL_TEXTURE_1D, 0, GL_R16, w, 0, GL_RED, GL_FLOAT, data);
+    if (*alloc_w != w) {
+        glTexImage1D(GL_TEXTURE_1D, 0, GL_R16, w, 0, GL_RED, GL_FLOAT, data);
+        *alloc_w = w;
+    } else glTexSubImage1D(GL_TEXTURE_1D, 0, 0, w, GL_RED, GL_FLOAT, data);
 }
 
 #define BIND_VEC2 0
@@ -2199,7 +2208,8 @@ bool rd_update(struct glava_renderer* r, float* lb, float* rb, size_t bsz, bool 
                 glActiveTexture(GL_TEXTURE0 + offset);
                 
                 /* Update texture with our data */
-                update_1d_tex(tex, sz, gl->interpolate ? (ubuf ? ubuf : buf) : buf);
+                update_1d_tex(tex, &gl->audio_tex_w[offset - 1], sz,
+                              gl->interpolate ? (ubuf ? ubuf : buf) : buf);
                 
                 /* Apply audio-specific transformations in GLSL, if enabled */
                 if (bind->optimize_fft) {
